@@ -1,0 +1,20 @@
+# Editor and temporary files
+*~
+*.swp
+*.swo
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Private material
+secrets/
+private/
+
+# Development environment state
+.direnv/
+
+# Nix build results, if Nix is added later
+result
+result-*

@@ -1,0 +1,26 @@
+name: Check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax
+        run: |
+          for script in scripts/setup/*.sh tests/*.sh; do
+            bash -n "$script" || exit 1
+          done
+      - name: ShellCheck
+        run: shellcheck scripts/setup/*.sh tests/*.sh
+      - name: Fixture tests
+        run: |
+          status=0
+          for test in tests/*.sh; do bash "$test" || { echo "FAILED: $test"; status=1; }; done
+          exit "$status"
