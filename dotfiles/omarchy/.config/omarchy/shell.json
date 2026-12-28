@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "bar": {
+    "background": "none",
+    "layout": {
+      "center": [
+        {
+          "id": "omarchy.menu"
+        },
+        {
+          "format": "yyyy-MM-dd HH:mm",
+          "formatAlt": "d MMMM 'W'ww yyyy",
+          "id": "omarchy.clock",
+          "verticalFormat": "HH\n—\nmm"
+        }
+      ],
+      "centerBegin": [
+        {
+          "id": "omarchy.indicators"
+        },
+        {
+          "autoCheckIntervalHours": 24,
+          "autoCheckUpdates": true,
+          "id": "io.github.fross100.omaplug"
+        }
+      ],
+      "centerEnd": [
+        {
+          "id": "akshar.radio-atlas"
+        },
+        {
+          "id": "omarchy.system-update"
+        }
+      ],
+      "left": [
+        {
+          "id": "omarchy.workspaces"
+        }
+      ],
+      "right": [
+        {
+          "id": "omarchy.tray"
+        },
+        {
+          "id": "io.github.thisisgm.flea-shelf"
+        },
+        {
+          "id": "omarchy.keyboard-layout"
+        },
+        {
+          "id": "omarchy.agents"
+        },
+        {
+          "id": "omarchy.mv7plus"
+        },
+        {
+          "id": "omarchy.audio"
+        },
+        {
+          "id": "omarchy.network"
+        },
+        {
+          "id": "omarchy.monitor"
+        },
+        {
+          "id": "omarchy.power"
+        }
+      ],
+      "tray": []
+    },
+    "position": "top"
+  },
+  "dock": {
+    "pinned": [
+      "com.thisisgm.flea",
+      "omarchy-browser",
+      "stably-orca",
+      "omarchy-agent"
+    ],
+    "visibility": "hidden"
+  },
+  "idle": {
+    "lock": 300,
+    "screensaver": 150
+  },
+  "plugins": [
+    {
+      "id": "io.voxtype.settings"
+    },
+    {
+      "id": "typecraft.omacast"
+    }
+  ]
+}

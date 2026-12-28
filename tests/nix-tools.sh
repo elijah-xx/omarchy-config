@@ -11,19 +11,27 @@ mkdir -p "$HOME/.config/Code/User" "$HOME/.nix-profile/share/nix-direnv" "$fixtu
 printf '# Existing Bash settings\n' >"$HOME/.bashrc"
 printf '{\n  "editor.fontSize": 17\n}\n' >"$HOME/.config/Code/User/settings.json"
 touch "$HOME/.nix-profile/share/nix-direnv/direnvrc"
+export FIXTURE_NIX_SOURCE
+read -r FIXTURE_NIX_SOURCE <"$repo_root/nix/nixpkgs-tools.ref"
 
 # Isolate package installation and editor operations from the real machine.
 cat >"$fixture/bin/nix" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
-[[ "$*" == 'profile list --json' ]] || exit 99
-printf '{"elements":{'
-separator=''
-for package in nix-direnv nixfmt nixd nix-output-monitor; do
-  printf '%s"%s":{"active":true,"attrPath":"legacyPackages.x86_64-linux.%s"}' "$separator" "$package" "$package"
-  separator=','
-done
-printf '}}\n'
+manifest="$HOME/profile.json"
+case "$*" in
+  'profile list --json')
+    if [[ -f "$manifest" ]]; then cat "$manifest"; else echo '{"elements":{}}'; fi
+    ;;
+  "profile add $FIXTURE_NIX_SOURCE#nix-direnv $FIXTURE_NIX_SOURCE#nixfmt $FIXTURE_NIX_SOURCE#nixd $FIXTURE_NIX_SOURCE#nix-output-monitor")
+    [[ ! -e "$manifest" ]] || exit 99
+    jq -n --arg url "$FIXTURE_NIX_SOURCE" '
+      {elements: (["nix-direnv", "nixfmt", "nixd", "nix-output-monitor"] | map(
+        {key: ., value: {active: true, attrPath: ("legacyPackages.x86_64-linux." + .), url: $url}}
+      ) | from_entries)}' >"$manifest"
+    ;;
+  *) exit 99 ;;
+esac
 SH
 cat >"$fixture/bin/code" <<'SH'
 #!/usr/bin/env bash
@@ -36,6 +44,7 @@ done
 chmod +x "$fixture/bin/nix" "$fixture/bin/code"
 
 "$repo_root/scripts/setup/nix-tools.sh"
+[[ "$(jq '.elements | length' "$HOME/profile.json")" == 4 ]]
 cp "$HOME/.bashrc" "$fixture/bashrc-first"
 cp "$HOME/.config/Code/User/settings.json" "$fixture/settings-first"
 "$repo_root/scripts/setup/nix-tools.sh"
@@ -62,4 +71,16 @@ if "$repo_root/scripts/setup/nix-tools.sh" >"$fixture/conflict.log" 2>&1; then
 fi
 grep -qx 'unrelated config' "$HOME/.config/direnv/direnvrc"
 cmp "$HOME/.config/Code/User/settings.json" "$fixture/settings-first"
-echo 'PASS: repeat runs, config links, editor preservation, and conflicting-file rejection'
+
+# A different revision must not silently count as the pinned tool.
+rm "$HOME/.config/direnv/direnvrc"
+jq '.elements.nixfmt.url = "github:NixOS/nixpkgs/other-revision"' "$HOME/profile.json" >"$fixture/conflicting-profile.json"
+cp "$fixture/conflicting-profile.json" "$HOME/profile.json"
+if "$repo_root/scripts/setup/nix-tools.sh" >"$fixture/conflict.log" 2>&1; then
+  echo 'A mismatched Nix tool pin was incorrectly accepted' >&2
+  exit 1
+fi
+grep -q 'Profile entry for nixfmt differs from the repository pin' "$fixture/conflict.log"
+cmp "$HOME/profile.json" "$fixture/conflicting-profile.json"
+[[ ! -L "$HOME/.config/direnv/direnvrc" ]]
+echo 'PASS: pinned tools, repeat runs, config links, editor preservation, and conflict rejection'

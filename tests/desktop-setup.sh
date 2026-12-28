@@ -28,11 +28,35 @@ bash "$setup/hyprland.sh"
 [[ "$HOME/.config/hypr/personal.lua" -ef "$repo_root/dotfiles/hypr/.config/hypr/personal.lua" ]]
 [[ "$(grep -Fxc 'require("hypr.personal")' "$HOME/.config/hypr/hyprland.lua")" == 1 ]]
 
+private_hypr="$HOME/.local/share/omarchy-config-private/live/dotfiles/hypr/.config/hypr/personal.lua"
+mkdir -p "$(dirname "$private_hypr")"
+printf '%s\n' '-- Private monitor and input settings' >"$private_hypr"
+ln -sfn "$private_hypr" "$HOME/.config/hypr/personal.lua"
+rm "$HOME/.config/hypr/bindings.lua"
+cp "$OMARCHY_PATH/config/hypr/bindings.lua" "$HOME/.config/hypr/bindings.lua"
+bash "$setup/hyprland.sh"
+bash "$setup/hyprland.sh"
+[[ "$(readlink "$HOME/.config/hypr/personal.lua")" == "$private_hypr" ]]
+grep -qxF -- '-- Private monitor and input settings' "$private_hypr"
+[[ "$HOME/.config/hypr/bindings.lua" -ef "$repo_root/dotfiles/hypr/.config/hypr/bindings.lua" ]]
+[[ "$(grep -Fxc 'require("hypr.personal")' "$HOME/.config/hypr/hyprland.lua")" == 1 ]]
+rm "$HOME/.config/hypr/personal.lua"
+bash "$setup/hyprland.sh"
+[[ "$(readlink "$HOME/.config/hypr/personal.lua")" == "$private_hypr" ]]
+ln -sfn "$fixture/missing.lua" "$HOME/.config/hypr/personal.lua"
+if bash "$setup/hyprland.sh" >"$fixture/hypr-error" 2>&1; then
+  exit 1
+fi
+grep -q 'Hyprland overrides already point somewhere else' "$fixture/hypr-error"
+
 cat >"$fixture/bin/omarchy" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
 printf '%s\n' "$*" >>"$TEST_CALLS"
 case "$*" in
+  'theme current') if [[ -f "$TEST_CALLS.theme" ]]; then cat "$TEST_CALLS.theme"; else echo 'Tokyo Night'; fi ;;
+  'theme dir vantablack') echo "$OMARCHY_PATH/themes/vantablack" ;;
+  'theme set vantablack') echo 'Vantablack' >"$TEST_CALLS.theme" ;;
   'install ai cli --check codex') [[ -f "$TEST_CALLS.codex" ]] ;;
   'install ai cli codex') touch "$TEST_CALLS.codex" ;;
   'install terminal ghostty')
@@ -69,6 +93,28 @@ bash "$setup/apps.sh"
 [[ "$(grep -Fxc 'config-file = ?"overrides.conf"' "$HOME/.config/ghostty/config")" == 1 ]]
 [[ "$(grep -Fxc 'install terminal ghostty' "$TEST_CALLS")" == 1 ]]
 [[ "$(grep -Fxc 'install ai cli codex' "$TEST_CALLS")" == 1 ]]
+
+omarchy_source="$repo_root/dotfiles/omarchy/.config/omarchy"
+omarchy_target="$HOME/.config/omarchy"
+mkdir -p "$omarchy_target" "$OMARCHY_PATH/config/omarchy" "$OMARCHY_PATH/themes/vantablack"
+printf '{"version": 1, "plugins": []}\n' >"$OMARCHY_PATH/config/omarchy/shell.json"
+cp "$OMARCHY_PATH/config/omarchy/shell.json" "$omarchy_target/shell.json"
+printf '[font]\nbase-size = 20\n' >"$omarchy_target/shell.toml"
+if bash "$setup/omarchy-desktop.sh" >"$fixture/shell-error" 2>&1; then
+  exit 1
+fi
+grep -q 'Existing shell.toml differs' "$fixture/shell-error"
+cmp "$OMARCHY_PATH/config/omarchy/shell.json" "$omarchy_target/shell.json"
+grep -qx 'base-size = 20' "$omarchy_target/shell.toml"
+[[ ! -e "$TEST_CALLS.theme" ]]
+mv "$omarchy_target/shell.toml" "$fixture/custom-shell.toml"
+bash "$setup/omarchy-desktop.sh"
+bash "$setup/omarchy-desktop.sh"
+for name in shell.json shell.toml; do
+  cmp "$omarchy_source/$name" "$omarchy_target/$name"
+  [[ ! -L "$omarchy_target/$name" ]]
+done
+[[ "$(grep -Fxc 'theme set vantablack' "$TEST_CALLS")" == 1 ]]
 
 mkdir -p "$HOME/.config/git"
 git_config="$HOME/.config/git/config"

@@ -6,6 +6,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 hypr_overrides_source="$repo_root/dotfiles/hypr/.config/hypr/personal.lua"
 hypr_overrides_target="$HOME/.config/hypr/personal.lua"
+hypr_private_source="$HOME/.local/share/omarchy-config-private/live/dotfiles/hypr/.config/hypr/personal.lua"
 hypr_bindings_source="$repo_root/dotfiles/hypr/.config/hypr/bindings.lua"
 hypr_bindings_target="$HOME/.config/hypr/bindings.lua"
 hypr_stock_bindings="${OMARCHY_PATH:-/usr/share/omarchy}/config/hypr/bindings.lua"
@@ -28,7 +29,10 @@ if [[ ! -f "$hyprland_config" ]]; then
 fi
 
 if [[ -L "$hypr_overrides_target" ]]; then
-  if [[ "$(readlink -f "$hypr_overrides_target")" != "$(readlink -f "$hypr_overrides_source")" ]]; then
+  # The private hardware module takes the place of the portable fallback.
+  if [[ ! -f "$hypr_overrides_target" ]] ||
+    [[ ! "$hypr_overrides_target" -ef "$hypr_overrides_source" &&
+       ! "$hypr_overrides_target" -ef "$hypr_private_source" ]]; then
     echo "Hyprland overrides already point somewhere else: $hypr_overrides_target" >&2
     exit 1
   fi
@@ -59,13 +63,17 @@ if ((hypr_overrides_import_count > 1)); then
 fi
 
 if [[ ! -L "$hypr_overrides_target" ]]; then
-  ln -s "$hypr_overrides_source" "$hypr_overrides_target"
+  if [[ -f "$hypr_private_source" ]]; then
+    ln -s "$hypr_private_source" "$hypr_overrides_target"
+  else
+    ln -s "$hypr_overrides_source" "$hypr_overrides_target"
+  fi
 fi
 if [[ ! -L "$hypr_bindings_target" ]]; then
   ln -sfnT "$hypr_bindings_source" "$hypr_bindings_target"
 fi
 if ((hypr_overrides_import_count == 0)); then
-  printf '\n-- Load repo-owned personal hardware overrides last.\n%s\n' \
+  printf '\n-- Load the personal overrides module after the other user modules.\n%s\n' \
     "$hypr_overrides_import" >>"$hyprland_config"
 fi
 

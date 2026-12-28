@@ -2,7 +2,7 @@
 
 This directory records deliberate software choices that extend the stock Omarchy installation.
 
-Package versions are not pinned here. Omarchy / Arch remains responsible for normal system and package updates.
+Omarchy and Arch supply current native package versions. The separate [Nix tools pin](../nix/nixpkgs-tools.ref) covers the four Nix utilities.
 
 ## Desktop applications
 
@@ -35,7 +35,7 @@ Obsidian is already provided by the current Omarchy installation and does not re
 
 [Flea](https://github.com/thisisgm/flea) is the preferred file manager; Folio remains installed. `scripts/setup/apps.sh` installs Flea, which `omarchy update` keeps current. After setup, `flea --default` sets it as the folder handler, registers the FileManager1 service, selects Flea for portal file dialogs, and adds marked keybinding and picker rules to the repo-owned Hyprland bindings. Run `flea --default off` to undo that integration, then restore Folio with `xdg-mime default folio.desktop inode/directory`. Flea's settings and history remain outside Git.
 
-Chromium remains installed as the stock Omarchy browser. Firefox is installed alongside it.
+Firefox is the preferred browser. Chromium remains available as part of Omarchy, and Brave is an optional browser already listed above. Use `omarchy default browser` to check the selection. The XDG handler can show `omarchy-browser.desktop` because Omarchy routes it to the selected browser.
 
 Foot remains installed as the stock Omarchy terminal. Ghostty is currently the preferred terminal.
 
@@ -56,6 +56,13 @@ Personal Nano preferences are stored under `dotfiles/nano/`. `scripts/setup/apps
 
 Starship remains provided and initialized by Omarchy. The deliberate personal prompt configuration under `dotfiles/starship/` preserves Omarchy's visual baseline while adding development context and a two-line prompt. `scripts/setup/apps.sh` adopts the stock `~/.config/starship.toml` only when it still matches Omarchy's packaged configuration, then links the repo-owned file in its place.
 
+## Shell plugins
+
+The [desktop restore guide](../docs/restore.md#omarchy-desktop) covers the optional components
+of the saved Quickshell layout. oma-cast supplies the launcher, Omaplug and Radio Atlas supply
+bar widgets, Flea supplies its shelf, and the optional Voxtype package supplies its settings panel.
+The apps script covers Flea itself. The plugin installations and their mutable data remain separate.
+
 ## Containers
 
 | Tool | Package | Owner | Purpose |
@@ -74,20 +81,31 @@ Nix is installed as the Arch package `nix` and used only as an additional develo
 
 Its system integration is reproduced by `scripts/setup/nix.sh`.
 
-Nix does not own the operating system or normal desktop applications.
+The [Nix tools pin](../nix/nixpkgs-tools.ref) fixes the Nixpkgs archive and its hash for
+`nix-direnv`, `nixfmt`, `nixd`, and `nix-output-monitor`. Project flakes own their own
+inputs. Arch and Omarchy still own the operating system and normal desktop applications.
 
 ## Mise
 
 | Tool | Package | Owner | Purpose |
 | --- | --- | --- | --- |
-| mise | `mise-bin` | Omarchy | Manages development tools declared in Omarchy's Mise configuration |
+| mise | `mise-bin` | Omarchy | Optional manager for user and project runtimes |
 
-Omarchy declares these tools in `/etc/mise/conf.d/omarchy-tools.toml` (from the `omarchy-settings` package). Mise keeps old versions of each tool, so `~/.local/share/mise` grows over time. Omarchy's curated Codex CLI package receives updates through `omarchy update`.
+Current Omarchy Edge leaves `/etc/mise/conf.d/omarchy-tools.toml` in place for migrations
+and declares no tools there. Use Omarchy's **Install → Development** menu for native
+development packages. Omarchy's packaged Codex CLI updates through `omarchy update`.
 
-This repository does not track a personal Mise configuration. `~/.config/mise/config.toml` currently holds only a `[settings.upgrade]` table, and Omarchy's system file takes precedence for tools.
+Mise settings in `~/.config/mise/config.toml` are personal. This repository leaves them
+in place on restore and does not recreate them on a fresh install.
 
-Mise and Nix have separate jobs:
+### Node.js
 
-- Mise provides the stock Omarchy tools and global runtimes. Change them through Omarchy, not here.
-- Nix provides per-project flake environments and the Nix profile tools listed in the Nix section of the [README](../README.md#nix).
-- Do not declare the same runtime for one project in both. Pick one owner for that project.
+- Keep Arch's `nodejs` for system dependencies and use it as the default in general-purpose
+  shells unless you have a reason to pin an interactive version.
+- Use a project's runtime declaration when it needs a specific Node version.
+  For a project already using a Nix flake, declare Node there. For a project already using
+  Mise, use its project-level Mise configuration.
+- A Mise shim can be first on Bash's PATH even when it runs Arch's Node. Use
+  `node -p 'process.execPath'` and `node --version` outside and inside a project to check
+  the executable and version. Keep global Mise settings free of a Node pin when Arch is
+  the intended default.

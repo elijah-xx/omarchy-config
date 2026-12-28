@@ -5,11 +5,16 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 bashrc="$HOME/.bashrc"
 bash_include="[[ -r \"\$HOME/.config/bash/nix.sh\" ]] && source \"\$HOME/.config/bash/nix.sh\""
+tools_pin="$repo_root/nix/nixpkgs-tools.ref"
 
 for command in nix jq python code; do
   command -v "$command" >/dev/null || { echo "Required command missing: $command" >&2; exit 1; }
 done
 [[ -f "$bashrc" ]] || { echo "Expected Bash config not found: $bashrc" >&2; exit 1; }
+if [[ ! -r "$tools_pin" ]] || ! read -r nixpkgs_ref <"$tools_pin" || [[ "$nixpkgs_ref" != https://*\?narHash=sha256-* ]]; then
+  echo "Expected a hash-locked Nixpkgs archive in $tools_pin" >&2
+  exit 1
+fi
 
 # Reject unrelated configuration before installing or deploying anything.
 for relative in bash/nix.sh direnv/direnvrc; do
@@ -26,13 +31,28 @@ for relative in bash/nix.sh direnv/direnvrc; do
   fi
 done
 
-omarchy pkg add direnv
+profile="$(nix profile list --json)"
+missing_tools=()
 for package in nix-direnv nixfmt nixd nix-output-monitor; do
-  if ! nix profile list --json | jq -e --arg package "$package" \
-    '.elements | to_entries | any(.value.active and (.value.attrPath | endswith("." + $package)))' >/dev/null; then
-    nix profile add "nixpkgs#$package"
-  fi
+  state="$(jq -r --arg package "$package" --arg url "$nixpkgs_ref" '
+    [.elements[] | select((.attrPath // "") | endswith("." + $package))] |
+    if length == 0 then "missing"
+    elif length == 1 and .[0].active and .[0].url == $url then "pinned"
+    else "conflict"
+    end' <<<"$profile")"
+  case "$state" in
+    missing) missing_tools+=("$nixpkgs_ref#$package") ;;
+    pinned) ;;
+    conflict)
+      echo "Profile entry for $package differs from the repository pin. See docs/maintenance.md before replacing it." >&2
+      exit 1
+      ;;
+  esac
 done
+omarchy pkg add direnv
+if (( ${#missing_tools[@]} )); then
+  nix profile add "${missing_tools[@]}"
+fi
 export PATH="$HOME/.nix-profile/bin:$PATH"
 
 for relative in bash/nix.sh direnv/direnvrc; do
