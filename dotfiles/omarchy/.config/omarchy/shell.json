@@ -86,9 +86,6 @@
   "plugins": [
     {
       "id": "io.voxtype.settings"
-    },
-    {
-      "id": "typecraft.omacast"
     }
   ]
 }

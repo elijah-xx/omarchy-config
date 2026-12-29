@@ -14,7 +14,7 @@ Desktop configuration and restore scripts for Omarchy Edge. The repository captu
 
 | Area | Included |
 | --- | --- |
-| Desktop | [Vantablack theme and Quickshell preferences](docs/restore.md#omarchy-desktop), [Hyprland overrides](dotfiles/hypr/.config/hypr/), and [application defaults](docs/restore.md#application-defaults) |
+| Desktop | [Vantablack theme and Quickshell preferences](docs/restore.md#omarchy-desktop), [Hyprland overrides](dotfiles/hypr/.config/hypr/), [Vicinae launcher](docs/restore.md#launchers-and-dictation), and [application defaults](docs/restore.md#application-defaults) |
 | Terminal and editor | [Ghostty](dotfiles/ghostty/.config/ghostty/overrides.conf), [Starship](dotfiles/starship/.config/starship.toml), and [Nano](dotfiles/nano/.config/nano/nanorc) |
 | Development | [Git preferences](scripts/setup/git.sh), [pinned Nix tools and direnv](packages/README.md#nix), and [rootless Podman with Distrobox](packages/README.md#containers) |
 

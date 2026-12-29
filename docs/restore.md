@@ -30,7 +30,7 @@ On a fresh Omarchy install, run the desktop steps in order. Review each script a
 | --- | --- | --- | --- |
 | 1 | `./scripts/setup/apps.sh` | Authentication prompts | Installs the listed applications and deploys Ghostty, Nano, and Starship settings. Some installers open the app or prompt. Review the [application defaults](#application-defaults) and [coding agent default](#coding-agent-default) afterward. |
 | 2 | `./scripts/setup/git.sh` | `~/.config/git/config` from Omarchy | Applies Git workflow preferences and preserves your identity. |
-| 3 | [Restore the Omarchy desktop](#omarchy-desktop), set up [launchers and dictation](#launchers-and-dictation), then run `./scripts/setup/hyprland.sh` | A running Omarchy desktop, `jq`, and `~/.config/hypr/hyprland.lua` | Restore any [private Hyprland module](#private-hyprland-settings) before running the Hyprland script. Review and merge any existing custom bindings first. |
+| 3 | [Restore the Omarchy desktop](#omarchy-desktop), set up [Vicinae and dictation](#launchers-and-dictation), then run `./scripts/setup/hyprland.sh` | A running Omarchy desktop, `jq`, and `~/.config/hypr/hyprland.lua` | Restore any [private Hyprland module](#private-hyprland-settings) before running the Hyprland script. Review and merge any existing custom bindings first. |
 | 4 | `flea --default` | Steps 1 and 3. Run inside the desktop session | Close open file dialogs first. Sets Flea as the folder handler and portal chooser, and writes its keybindings. See the [package guide](../packages/README.md#desktop-applications). |
 | 5 | `./scripts/setup/containers.sh` | Authentication prompts | Installs Podman and Distrobox and verifies rootless Podman. Docker stays as Omarchy installed it. |
 | 6 | `./scripts/setup/nix.sh`, then `./scripts/setup/nix-tools.sh` | `sudo`; VS Code from step 1, Python, and `jq` | Run `nix.sh` yourself. `nix-tools.sh` uses the repository's Nixpkgs pin. Review any existing profile conflicts using the [maintenance guide](maintenance.md#update-the-pinned-nix-tools). Open a new terminal and reload VS Code afterward. |
@@ -86,10 +86,18 @@ module too. An unrelated or broken link still stops setup for review.
 
 ## Launchers and dictation
 
-From the regular Omarchy desktop, install and enable oma-cast before deploying the Hyprland
-bindings. Run `omarchy plugin add https://github.com/typecraft-dev/oma-cast --enable` on a fresh
-install. If the plugin is already installed, run `omarchy plugin enable typecraft.omacast`.
-The repository supplies the shortcuts.
+From the regular Omarchy desktop, install Vicinae and enable its user service before deploying
+the Hyprland bindings. The service starts Vicinae now and on future graphical logins.
+
+```bash
+omarchy pkg aur add vicinae-bin &&
+  systemctl --user enable --now vicinae.service
+```
+
+The AUR package grants its optional snippet helper permission to bypass standard file access
+checks so it can access input devices. See the upstream
+[Linux installation](https://docs.vicinae.com/install/linux#package-repositories) and
+[Hyprland Lua quickstart](https://docs.vicinae.com/quickstart/hyprland-lua).
 
 Run `omarchy default dictation` to check the selected backend. If it reports `superwhisper`
 or `voxtype`, stop that service and back up the backend selection. This keeps the installed
@@ -110,7 +118,7 @@ esac
 ```
 
 After running `./scripts/setup/hyprland.sh`, run `hyprctl reload` and `hyprctl configerrors`.
-Verify that **Super+Space** opens oma-cast, **Alt+Space** opens the Omarchy menu, and holding
+Verify that **Super+Space** toggles Vicinae, **Alt+Space** opens the Omarchy menu, and holding
 **Right Alt** no longer starts dictation. In Tiny mode, use **Super+Alt+Space** for the Tiny
 launcher because Tiny runs without the Omarchy shell.
 

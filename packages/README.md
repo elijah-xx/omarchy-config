@@ -15,6 +15,7 @@ Omarchy and Arch supply current native package versions. The separate [Nix tools
 | Ghostty | `ghostty` | Omarchy / Arch | `omarchy install terminal ghostty` |
 | Vesktop | `vesktop-bin` | AUR | `omarchy pkg aur add vesktop-bin` |
 | Flea | `flea` | Omarchy | `omarchy pkg add flea`, then `flea --default` |
+| Vicinae | `vicinae-bin` | AUR | [Launcher setup](../docs/restore.md#launchers-and-dictation) |
 | Kdenlive | `kdenlive` | Arch | `omarchy pkg add kdenlive` |
 | Flatpak, Flatseal | `flatpak`, `flatseal` | Arch | `omarchy pkg add flatpak flatseal` |
 
@@ -59,8 +60,8 @@ Starship remains provided and initialized by Omarchy. The deliberate personal pr
 ## Shell plugins
 
 The [desktop restore guide](../docs/restore.md#omarchy-desktop) covers the optional components
-of the saved Quickshell layout. oma-cast supplies the launcher, Omaplug and Radio Atlas supply
-bar widgets, Flea supplies its shelf, and the optional Voxtype package supplies its settings panel.
+of the saved Quickshell layout. Omaplug and Radio Atlas provide bar widgets. Flea provides the
+shelf, and the optional Voxtype package provides its settings panel.
 The apps script covers Flea itself. The plugin installations and their mutable data remain separate.
 
 ## Containers
